@@ -1,57 +1,82 @@
-"""High-level document ingestion orchestrator."""
+"""Load and replace documents in the small local corpus."""
 
-from __future__ import annotations
-
-import logging
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from langchain_core.documents import Document
 
 from app.core.config import Settings
 from app.ingestion.loader import SUPPORTED_EXTENSIONS, load_document
 from app.ingestion.splitter import split_documents
 from app.retrieval.store import HybridVectorStore
 
-logger = logging.getLogger(__name__)
+
+class InvalidDocument(ValueError):
+    """The source cannot be parsed into useful passages."""
 
 
 class IngestionPipeline:
-    """Loads, splits, and indexes documents into the HybridVectorStore."""
-
     def __init__(self, store: HybridVectorStore, settings: Settings) -> None:
         self.store = store
         self.settings = settings
 
-    def ingest_file(self, file_path: Path) -> int:
-        """Ingest a single PDF, Markdown, or TXT file and return indexed chunk count."""
-        docs = load_document(file_path)
+    def _prepare(self, path: Path) -> tuple[list[Document], list[str]]:
+        try:
+            docs = load_document(path)
+        except Exception as exc:
+            raise InvalidDocument(
+                f"Could not read {path.name}. Check its format and encoding."
+            ) from exc
         if not docs:
-            logger.warning("No extractable text found in %s", file_path.name)
-            return 0
-        chunks, ids = split_documents(
-            docs,
-            chunk_size=self.settings.chunk_size,
-            chunk_overlap=self.settings.chunk_overlap,
+            raise InvalidDocument(f"No readable text in {path.name}.")
+        return split_documents(
+            docs, chunk_size=self.settings.chunk_size, chunk_overlap=self.settings.chunk_overlap
         )
-        return self.store.upsert_source_chunks(file_path.name, chunks, ids)
+
+    def ingest_file(self, file_path: Path) -> int:
+        with self.store.lock:
+            chunks, ids = self._prepare(file_path)
+            with self.store.replace(file_path.name, chunks, ids):
+                return len(chunks)
+
+    def upload(self, name: str, data: bytes) -> int:
+        root = self.settings.data_raw_dir
+        root.mkdir(parents=True, exist_ok=True)
+        with self.store.lock, TemporaryDirectory(dir=root) as staging:
+            path = Path(staging) / name
+            path.write_bytes(data)
+            chunks, ids = self._prepare(path)
+            with self.store.replace(name, chunks, ids):
+                path.replace(root / name)
+            return len(chunks)
+
+    def delete(self, name: str) -> bool:
+        with self.store.lock:
+            if not self.store.has_source(name):
+                return False
+            with self.store.replace(name, [], []):
+                (self.settings.data_raw_dir / name).unlink(missing_ok=True)
+            return True
 
     def ingest_directory(
-        self,
-        directory: Path | None = None,
-        *,
-        reset: bool = False,
+        self, directory: Path | None = None, *, reset: bool = False
     ) -> dict[str, int]:
-        """Ingest every supported file in a directory."""
-        target_dir = directory or self.settings.data_raw_dir
-        if not target_dir.exists():
-            raise FileNotFoundError(f"Directory does not exist: {target_dir}")
-
-        if reset:
-            logger.info("Resetting Qdrant collection before full re-ingestion.")
-            self.store.reset_collection()
-
-        files = sorted(
-            p for p in target_dir.iterdir() if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
-        )
-        summary: dict[str, int] = {}
-        for file_path in files:
-            summary[file_path.name] = self.ingest_file(file_path)
-        return summary
+        root = directory or self.settings.data_raw_dir
+        with self.store.lock:
+            files = sorted(
+                p
+                for p in root.iterdir()
+                if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
+            )
+            if not reset:
+                return {p.name: self.ingest_file(p) for p in files}
+            if not files:
+                raise InvalidDocument("No supported files found. The existing index was kept.")
+            chunks, ids, summary = [], [], {}
+            for path in files:
+                passages, keys = self._prepare(path)
+                chunks.extend(passages)
+                ids.extend(keys)
+                summary[path.name] = len(keys)
+            with self.store.replace(None, chunks, ids):
+                return summary

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -15,9 +17,11 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.graph.prompts import (
+    CITATION_FAILURE,
     CONTEXTUALIZE_SYSTEM_PROMPT,
     GENERATE_SYSTEM_PROMPT,
     GRADE_SYSTEM_PROMPT,
+    GRADING_FAILURE,
     REFUSAL_MESSAGE,
     REWRITE_SYSTEM_PROMPT,
     BatchGradeResult,
@@ -50,16 +54,13 @@ def build_citations(docs: list[Document]) -> list[dict[str, Any]]:
     citations: list[dict[str, Any]] = []
     for idx, doc in enumerate(docs, start=1):
         meta = doc.metadata or {}
-        excerpt = " ".join(doc.page_content.split())
-        if len(excerpt) > 260:
-            excerpt = excerpt[:257].rstrip() + "..."
         citations.append(
             {
                 "index": idx,
                 "source": str(meta.get("source", "unknown")),
                 "page": meta.get("page"),
                 "section": meta.get("section"),
-                "excerpt": excerpt,
+                "excerpt": doc.page_content,
             }
         )
     return citations
@@ -80,6 +81,19 @@ def format_context(docs: list[Document]) -> str:
             header_parts.append(f"Section: {section}")
         blocks.append(" | ".join(header_parts) + f"\n{doc.page_content}")
     return "\n\n---\n\n".join(blocks)
+
+
+def cited_passages(answer: str, docs: list[Document]) -> list[dict[str, Any]]:
+    """Check reference syntax and bounds. Semantic support is evaluated separately."""
+    references = re.findall(r"\[([^\[\]]*)\]", answer)
+    if answer.count("[") != len(references) or answer.count("]") != len(references):
+        return []
+    if not references or any(not re.fullmatch(r"[1-9][0-9]{0,5}", ref) for ref in references):
+        return []
+    indices = {int(ref) for ref in references}
+    if max(indices) > len(docs):
+        return []
+    return [c for c in build_citations(docs) if c["index"] in indices]
 
 
 def _latest_human_question(messages: list[BaseMessage]) -> str:
@@ -105,9 +119,7 @@ class RAGNodes:
     def _get_llm(self) -> BaseChatModel:
         return self._llm_factory()
 
-    async def contextualize_query(
-        self, state: RAGState, config: RunnableConfig
-    ) -> dict[str, Any]:
+    async def contextualize_query(self, state: RAGState, config: RunnableConfig) -> dict[str, Any]:
         """Turn conversational follow-ups into standalone search queries."""
         messages = state.get("messages", [])
         question = _latest_human_question(messages)
@@ -117,6 +129,7 @@ class RAGNodes:
         prior_messages = messages[:-1]
         if not prior_messages:
             return {
+                "question": question,
                 "standalone_query": question,
                 "steps": steps,
             }
@@ -142,8 +155,8 @@ class RAGNodes:
         ]
         response = await llm.ainvoke(prompt_messages, config=config)
         rewritten = extract_text_content(response.content).strip() or question
-        logger.info("Contextualized query: '%s' -> '%s'", question, rewritten)
         return {
+            "question": rewritten,
             "standalone_query": rewritten,
             "steps": steps,
         }
@@ -152,13 +165,14 @@ class RAGNodes:
         """Run Hybrid Search (Dense cosine + Sparse BM25) against Qdrant."""
         query = state.get("standalone_query") or _latest_human_question(state.get("messages", []))
         source_filter = state.get("source_filter")
-        docs = self.store.hybrid_search(
+        docs = await asyncio.to_thread(
+            self.store.hybrid_search,
             query,
             k=self.settings.retrieval_top_k,
             source_filter=source_filter,
         )
         steps = [*state.get("steps", []), "retrieve"]
-        logger.info("Retrieved %d chunks for query='%s'", len(docs), query)
+        logger.info("Retrieved %d chunks", len(docs))
         return {
             "retrieved_docs": docs,
             "steps": steps,
@@ -166,18 +180,23 @@ class RAGNodes:
 
     async def grade_documents(self, state: RAGState, config: RunnableConfig) -> dict[str, Any]:
         """Batch-grade retrieved passages using structured Pydantic output."""
-        retrieved = state.get("retrieved_docs", [])
-        original_question = _latest_human_question(state.get("messages", []))
-        query = state.get("standalone_query") or original_question
+        # Include prior evidence when a second search targets one missing detail.
+        candidates = [*state.get("relevant_docs", []), *state.get("retrieved_docs", [])]
+        unique = {
+            (doc.metadata.get("source"), doc.metadata.get("page"), doc.page_content): doc
+            for doc in candidates
+        }
+        retrieved = list(unique.values())
+        question = state.get("question") or _latest_human_question(state.get("messages", []))
         steps = [*state.get("steps", []), "grade_documents"]
 
         if not retrieved:
-            return {"relevant_docs": [], "citations": [], "steps": steps}
+            return {"relevant_docs": [], "missing": "", "steps": steps}
 
         if not self.settings.enable_document_grading:
             return {
                 "relevant_docs": retrieved,
-                "citations": build_citations(retrieved),
+                "missing": "",
                 "steps": steps,
             }
 
@@ -189,50 +208,39 @@ class RAGNodes:
 
         llm = self._get_llm()
         structured_grader = llm.with_structured_output(BatchGradeResult)
-        question_block = (
-            f"User Question: {original_question}"
-            if original_question == query or not original_question
-            else f"Original User Question: {original_question}\nRewritten Search Query: {query}"
-        )
         prompt_messages = [
             SystemMessage(content=GRADE_SYSTEM_PROMPT),
             HumanMessage(
-                content=f"{question_block}\n\nRetrieved Passages:\n{formatted_passages}"
+                content=f"Question: {question}\n\nRetrieved Passages:\n{formatted_passages}"
             ),
         ]
-
-        try:
-            grade_result = await structured_grader.ainvoke(prompt_messages, config=config)
-            if isinstance(grade_result, BatchGradeResult):
-                valid_indices = sorted(
-                    {i for i in grade_result.relevant_indices if 0 <= i < len(retrieved)}
-                )
-                logger.info(
-                    "Graded %d/%d passages relevant (%s)",
-                    len(valid_indices),
-                    len(retrieved),
-                    grade_result.reasoning,
-                )
-                relevant = [retrieved[i] for i in valid_indices]
-            else:
-                relevant = retrieved
-        except (ValidationError, OutputParserException, ValueError, TypeError) as exc:
-            logger.warning("Structured grading parse failed (%s); falling back to top retrieved docs.", exc)
-            relevant = retrieved[:3]
-
-        return {
-            "relevant_docs": relevant,
-            "citations": build_citations(relevant),
-            "steps": steps,
-        }
+        for attempt in range(2):
+            try:
+                grade = await structured_grader.ainvoke(prompt_messages, config=config)
+                if not isinstance(grade, BatchGradeResult):
+                    raise ValueError("Missing structured grade")
+                indices = sorted(set(grade.relevant_indices))
+                if any(i < 0 or i >= len(retrieved) for i in indices):
+                    raise ValueError("Invalid passage number")
+                return {
+                    "relevant_docs": [retrieved[i] for i in indices],
+                    "missing": grade.missing.strip(),
+                    "steps": steps,
+                }
+            except (ValidationError, OutputParserException, ValueError, TypeError):
+                logger.warning("Invalid passage grade on attempt %d", attempt + 1)
+        return {"relevant_docs": [], "failure": GRADING_FAILURE, "steps": steps}
 
     async def rewrite_query(self, state: RAGState, config: RunnableConfig) -> dict[str, Any]:
-        """Refine the search query when retrieval returns no relevant passages."""
+        """Target missing details or rephrase an unsuccessful search."""
         current_query = state.get("standalone_query") or _latest_human_question(
             state.get("messages", [])
         )
         rewrite_count = state.get("rewrite_count", 0) + 1
         steps = [*state.get("steps", []), "rewrite_query"]
+
+        if missing := state.get("missing"):
+            return {"standalone_query": missing, "rewrite_count": rewrite_count, "steps": steps}
 
         llm = self._get_llm()
         prompt_messages = [
@@ -241,7 +249,6 @@ class RAGNodes:
         ]
         response = await llm.ainvoke(prompt_messages, config=config)
         improved = extract_text_content(response.content).strip() or current_query
-        logger.info("Rewrote query (attempt %d): '%s' -> '%s'", rewrite_count, current_query, improved)
         return {
             "standalone_query": improved,
             "rewrite_count": rewrite_count,
@@ -249,39 +256,54 @@ class RAGNodes:
         }
 
     async def generate(self, state: RAGState, config: RunnableConfig) -> dict[str, Any]:
-        """Generate a strictly grounded, cited answer from relevant passages."""
+        """Request a cited answer and validate its reference numbers."""
         relevant_docs = state.get("relevant_docs", [])
-        messages = state.get("messages", [])
-        question = _latest_human_question(messages)
+        question = state.get("question") or _latest_human_question(state["messages"])
         steps = [*state.get("steps", []), "generate"]
-
-        context_str = format_context(relevant_docs)
-        system_msg = SystemMessage(content=GENERATE_SYSTEM_PROMPT.format(context=context_str))
-
-        # Include a compact window of prior messages for natural multi-turn tone
-        recent_history = messages[:-1][-4:]
-        prompt_messages: list[BaseMessage] = [
-            system_msg,
-            *recent_history,
-            HumanMessage(content=question),
+        prompt_messages = [
+            SystemMessage(content=GENERATE_SYSTEM_PROMPT),
+            HumanMessage(
+                content=f"Question: {question}\n\nPassages:\n{format_context(relevant_docs)}"
+            ),
         ]
-
         llm = self._get_llm()
-        response = await llm.ainvoke(prompt_messages, config=config)
-        answer_text = extract_text_content(response.content).strip()
+        for attempt in range(2):
+            response = await llm.ainvoke(prompt_messages, config=config)
+            answer = extract_text_content(response.content).strip()
+            if answer == "NO_EVIDENCE":
+                return {
+                    "messages": [AIMessage(content=REFUSAL_MESSAGE)],
+                    "citations": [],
+                    "refused": True,
+                    "steps": steps,
+                }
+            citations = cited_passages(answer, relevant_docs)
+            if citations:
+                return {
+                    "messages": [AIMessage(content=answer)],
+                    "citations": citations,
+                    "refused": False,
+                    "steps": steps,
+                }
+            if not attempt:
+                prompt_messages.append(
+                    HumanMessage(
+                        content=f"Please answer again. Use only separate numeric references from [1] through [{len(relevant_docs)}], or return NO_EVIDENCE."
+                    )
+                )
         return {
-            "messages": [AIMessage(content=answer_text)],
-            "citations": build_citations(relevant_docs),
-            "refused": False,
+            "messages": [AIMessage(content=CITATION_FAILURE)],
+            "citations": [],
+            "failure": CITATION_FAILURE,
+            "refused": True,
             "steps": steps,
         }
 
     async def refuse(self, state: RAGState, config: RunnableConfig) -> dict[str, Any]:
         """Deterministic anti-hallucination fallback when no supporting evidence exists."""
         steps = [*state.get("steps", []), "refuse"]
-        logger.info("Refusing out-of-scope query: '%s'", state.get("standalone_query", ""))
         return {
-            "messages": [AIMessage(content=REFUSAL_MESSAGE)],
+            "messages": [AIMessage(content=state.get("failure") or REFUSAL_MESSAGE)],
             "citations": [],
             "refused": True,
             "steps": steps,
@@ -289,8 +311,11 @@ class RAGNodes:
 
     def route_after_grading(self, state: RAGState) -> str:
         """Conditional LangGraph edge deciding whether to generate, rewrite, or refuse."""
-        if state.get("relevant_docs"):
-            return "generate"
-        if state.get("rewrite_count", 0) < self.settings.max_query_rewrites:
+        if state.get("failure"):
+            return "refuse"
+        if not state.get("retrieved_docs") and not state.get("relevant_docs"):
+            return "refuse"
+        needs_search = bool(state.get("missing")) or not state.get("relevant_docs")
+        if needs_search and state.get("rewrite_count", 0) < self.settings.max_query_rewrites:
             return "rewrite_query"
-        return "refuse"
+        return "generate" if state.get("relevant_docs") else "refuse"

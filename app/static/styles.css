@@ -816,3 +816,28 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+.demo-note {
+  padding: 8px 16px;
+  background: #fff7e6;
+  color: #714408;
+  font-size: 13px;
+  text-align: center;
+}
+
+button.cite-chip { cursor: pointer; }
+.citation-card, .msg-content { overflow-wrap: anywhere; }
+.citation-card a { color: var(--primary); }
+.citation-excerpt { white-space: pre-wrap; }
+.mobile-only.btn { display: none; }
+.app-shell, .main-panel { height: 100dvh; }
+
+@media (max-width: 900px) {
+  .mobile-only.btn { display: inline-block; }
+  .desktop-only, .topbar-link { display: none; }
+  .sidebar.visible { display: flex; position: fixed; inset: 0; z-index: 5; }
+  .topbar, .composer, .chat-feed { padding: 12px; }
+  .topbar-left, .topbar-right { gap: 4px; }
+  .topbar { flex-wrap: wrap; }
+  .composer textarea { min-width: 0; }
+}

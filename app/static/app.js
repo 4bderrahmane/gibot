@@ -1,6 +1,6 @@
 const state = {
     threadId: null,
-    busy: false,
+    controller: null,
     mermaidText: "",
 };
 
@@ -89,10 +89,19 @@ function renderMarkdown(raw) {
     return html || "<p></p>";
 }
 
+async function readResponse(res) {
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const detail = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+        throw new Error(detail || res.statusText || `HTTP ${res.status}`);
+    }
+    return body;
+}
+
 async function fetchHealth() {
     try {
         const res = await fetch("/api/v1/health");
-        const data = await res.json();
+        const data = await readResponse(res);
         els.chunkCountBadge.textContent = `${data.indexed_chunks} chunks`;
 
         if (data.llm_configured) {
@@ -119,7 +128,7 @@ async function fetchHealth() {
 async function fetchDocuments() {
     try {
         const res = await fetch("/api/v1/documents");
-        const data = await res.json();
+        const data = await readResponse(res);
         els.chunkCountBadge.textContent = `${data.total_chunks} chunks`;
 
         const previousFilter = els.sourceFilter.value;
@@ -156,8 +165,13 @@ async function fetchDocuments() {
         els.docList.querySelectorAll(".doc-del").forEach((btn) => {
             btn.addEventListener("click", async () => {
                 const src = btn.dataset.source;
-                if (!confirm(`Remove "${src}" from the Qdrant index?`)) return;
-                await fetch(`/api/v1/documents/${encodeURIComponent(src)}`, {method: "DELETE"});
+                if (!confirm(`Delete "${src}" from the index and remove its original file from disk?`)) return;
+                try {
+                    await readResponse(await fetch(`/api/v1/documents/${encodeURIComponent(src)}`, {method: "DELETE"}));
+                } catch (err) {
+                    showUploadFeedback(err.message, true);
+                    return;
+                }
                 await Promise.all([fetchDocuments(), fetchHealth()]);
             });
         });
@@ -185,11 +199,7 @@ async function uploadFile(file) {
             method: "POST",
             body: formData,
         });
-        const data = await res.json();
-        if (!res.ok) {
-            showUploadFeedback(data.detail || "Upload failed.", true);
-            return;
-        }
+        const data = await readResponse(res);
         showUploadFeedback(data.message);
         await Promise.all([fetchDocuments(), fetchHealth()]);
     } catch (err) {
@@ -247,41 +257,53 @@ function renderTrace(traceBar, steps, activeLabel = null) {
     traceBar.innerHTML = pills.join("");
 }
 
-function renderCitations(mount, citations) {
-    if (!citations || !citations.length) return;
-    const cards = citations
-        .map((c) => {
-            const pagePart = c.page ? ` · p. ${c.page}` : "";
-            const secPart = c.section ? ` · ${escapeHtml(c.section)}` : "";
-            return `
-        <div class="citation-card">
-          <div class="citation-head">[${c.index}] ${escapeHtml(c.source)}${pagePart}${secPart}</div>
-          <div class="citation-excerpt">${escapeHtml(c.excerpt)}</div>
-        </div>
-      `;
-        })
-        .join("");
-    mount.innerHTML = `
-    <details class="citations-box" open>
-      <summary>Sources (${citations.length} verified passages)</summary>
-      <div class="citation-list">${cards}</div>
-    </details>
-  `;
+function renderCitations(shell, citations) {
+    if (!citations.length) return;
+    const cards = citations.map((c) => {
+        const pdf = c.source.toLowerCase().endsWith(".pdf");
+        const page = pdf && c.page ? ` · p. ${c.page}` : "";
+        const section = c.section ? ` · ${escapeHtml(c.section)}` : "";
+        const url = `/api/v1/documents/${encodeURIComponent(c.source)}/file${pdf && c.page ? "#page=" + c.page : ""}`;
+        return `<details class="citation-card" data-index="${c.index}">
+            <summary>[${c.index}] ${escapeHtml(c.source)}${page}${section}</summary>
+            <p class="citation-excerpt">${escapeHtml(c.excerpt)}</p>
+            <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open current document ↗</a>
+        </details>`;
+    });
+    shell.citationsMount.innerHTML = `<div class="citations-box">Cited passages<div class="citation-list">${cards.join("")}</div></div>`;
+    for (const chip of shell.content.querySelectorAll(".cite-chip")) {
+        const index = chip.textContent.slice(1, -1);
+        const card = shell.citationsMount.querySelector(`[data-index="${index}"]`);
+        if (!card) continue;
+        const button = document.createElement("button");
+        button.className = "cite-chip";
+        button.textContent = chip.textContent;
+        button.setAttribute("aria-label", `Read passage ${index}`);
+        button.onclick = () => {
+            card.open = true;
+            card.querySelector("summary").focus();
+            card.scrollIntoView({block: "nearest"});
+        };
+        chip.replaceWith(button);
+    }
 }
 
 async function sendQuestion(question) {
-    if (state.busy || !question.trim()) return;
-    state.busy = true;
+    if (state.controller || !question.trim()) return;
+    const controller = new AbortController();
+    state.controller = controller;
     els.sendBtn.disabled = true;
 
     appendUserMessage(question);
     const shell = createAssistantMessageShell();
     const steps = [];
     let accumulated = "";
+    let finished = false;
 
     try {
         const res = await fetch("/api/v1/chat/stream", {
             method: "POST",
+            signal: controller.signal,
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({
                 message: question,
@@ -290,17 +312,14 @@ async function sendQuestion(question) {
             }),
         });
 
-        if (!res.ok) {
-            const errData = await res.json().catch(() => ({detail: res.statusText}));
-            throw new Error(errData.detail || `HTTP ${res.status}`);
-        }
+        if (!res.ok) await readResponse(res);
 
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
 
         const processEventBlock = (block) => {
-            if (!block.trim()) return;
+            if (controller.signal.aborted || !block.trim()) return;
             let eventName = "message";
             const dataLines = [];
             for (const line of block.split("\n")) {
@@ -316,18 +335,24 @@ async function sendQuestion(question) {
             } else if (eventName === "status") {
                 if (payload.node) steps.push(payload.node);
                 renderTrace(shell.traceBar, steps.slice(0, -1), payload.label || payload.node);
-            } else if (eventName === "token") {
+            } else if (eventName === "draft_start") {
+                accumulated = "";
+                shell.content.textContent = "";
+                renderTrace(shell.traceBar, steps, "Draft · references pending");
+            } else if (eventName === "draft") {
                 accumulated += payload.content || "";
-                shell.content.innerHTML = renderMarkdown(accumulated);
+                shell.content.textContent = accumulated;
+            } else if (eventName === "token") {
+                shell.content.innerHTML = renderMarkdown(payload.content || "");
                 els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
             } else if (eventName === "done") {
                 const finalSteps = payload.steps && payload.steps.length ? payload.steps : steps;
                 renderTrace(shell.traceBar, finalSteps);
-                renderCitations(shell.citationsMount, payload.citations || []);
+                finished = true;
+                renderCitations(shell, payload.citations || []);
                 els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
             } else if (eventName === "error") {
-                renderTrace(shell.traceBar, steps);
-                shell.content.innerHTML = `<div class="error-msg">${escapeHtml(payload.detail || "Unknown error")}</div>`;
+                throw new Error(payload.detail || "Unknown error");
             }
         };
 
@@ -340,12 +365,16 @@ async function sendQuestion(question) {
             for (const part of parts) processEventBlock(part);
         }
         if (buffer.trim()) processEventBlock(buffer);
+        if (!finished) throw new Error("Connection interrupted before the answer was complete. Please retry.");
     } catch (err) {
+        renderTrace(shell.traceBar, steps);
         shell.content.innerHTML = `<div class="error-msg">${escapeHtml(err.message || err)}</div>`;
     } finally {
-        state.busy = false;
-        els.sendBtn.disabled = false;
-        els.messageInput.focus();
+        if (state.controller === controller) {
+            state.controller = null;
+            els.sendBtn.disabled = false;
+            els.messageInput.focus();
+        }
     }
 }
 
@@ -353,7 +382,7 @@ async function sendQuestion(question) {
 els.chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = els.messageInput.value.trim();
-    if (!q) return;
+    if (!q || state.controller) return;
     els.messageInput.value = "";
     els.messageInput.style.height = "auto";
     sendQuestion(q);
@@ -379,6 +408,9 @@ document.querySelectorAll(".prompt-card").forEach((card) => {
 });
 
 els.newChatBtn.addEventListener("click", () => {
+    state.controller?.abort();
+    state.controller = null;
+    els.sendBtn.disabled = false;
     state.threadId = null;
     els.threadPill.textContent = "New Thread";
     els.chatFeed.querySelectorAll(".msg-row").forEach((el) => el.remove());
@@ -413,7 +445,7 @@ els.reindexBtn.addEventListener("click", async () => {
     els.reindexBtn.textContent = "Re-indexing...";
     try {
         const res = await fetch("/api/v1/documents/reindex", {method: "POST"});
-        const data = await res.json();
+        const data = await readResponse(res);
         showUploadFeedback(`Re-indexed ${data.reindexed_files} files (${data.total_chunks} chunks).`);
         await Promise.all([fetchDocuments(), fetchHealth()]);
     } catch (err) {
@@ -429,7 +461,7 @@ els.viewGraphBtn.addEventListener("click", async () => {
     if (!state.mermaidText) {
         try {
             const res = await fetch("/api/v1/graph/mermaid");
-            const data = await res.json();
+            const data = await readResponse(res);
             state.mermaidText = data.mermaid;
             els.mermaidCode.textContent = state.mermaidText;
         } catch (err) {
@@ -456,3 +488,20 @@ els.copyMermaidBtn.addEventListener("click", async () => {
 // Boot
 fetchHealth();
 fetchDocuments();
+
+const sidebar = document.getElementById("sidebar");
+const showDocs = document.getElementById("showDocs");
+const closeDocs = document.getElementById("closeDocs");
+showDocs.onclick = () => {
+    sidebar.classList.add("visible");
+    closeDocs.focus();
+};
+closeDocs.onclick = () => {
+    sidebar.classList.remove("visible");
+    showDocs.focus();
+};
+document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!els.graphModal.hidden) els.graphModal.hidden = true;
+    else if (sidebar.classList.contains("visible")) closeDocs.click();
+});

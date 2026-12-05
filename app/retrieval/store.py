@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
+from functools import wraps
+from threading import RLock
 from typing import Any
 
 from langchain_core.documents import Document
@@ -20,6 +24,17 @@ logger = logging.getLogger(__name__)
 SPARSE_VECTOR_NAME = "langchain-sparse"
 
 
+def synchronized(method):
+    """Serialize access to the embedded collection across local worker threads."""
+
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+
+    return wrapped
+
+
 class HybridVectorStore:
     """Manages Qdrant collection lifecycle, hybrid retrieval, and document management."""
 
@@ -31,6 +46,7 @@ class HybridVectorStore:
         embeddings: Embeddings | None = None,
         sparse_embeddings: FastEmbedSparse | None = None,
     ) -> None:
+        self.lock = RLock()
         self.settings = settings
         self.collection_name = settings.qdrant_collection
         self.embeddings = embeddings or get_embeddings(settings)
@@ -88,27 +104,58 @@ class HybridVectorStore:
             sparse_vector_name=SPARSE_VECTOR_NAME,
         )
 
-    def reset_collection(self) -> None:
-        """Drop and recreate the Qdrant collection."""
-        if self.client.collection_exists(self.collection_name):
-            self.client.delete_collection(self.collection_name)
-        self._ensure_collection()
-        self.vector_store = self._build_langchain_store()
+    def _snapshot(self, source: str | None) -> list[models.PointStruct]:
+        scope = self._source_filter(source) if source else None
+        points = []
+        offset = None
+        while True:
+            batch, offset = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=scope,
+                offset=offset,
+                limit=256,
+                with_payload=True,
+                with_vectors=True,
+            )
+            points.extend(
+                models.PointStruct(id=p.id, vector=p.vector, payload=p.payload) for p in batch
+            )
+            if offset is None:
+                return points
 
-    def upsert_source_chunks(
-        self,
-        source: str,
-        chunks: list[Document],
-        ids: list[str],
-    ) -> int:
-        """Atomically replace all chunks for a given source document."""
-        if not chunks:
-            return 0
-        self.delete_by_source(source)
-        self.vector_store.add_documents(documents=chunks, ids=ids)
-        logger.info("Indexed %d chunks for '%s'", len(chunks), source)
-        return len(chunks)
+    @contextmanager
+    def replace(self, source: str | None, chunks: list[Document], ids: list[str]) -> Iterator[None]:
+        """Replace one source (or the whole small local corpus) with in-memory rollback.
 
+        Hold the lock through the caller's final filesystem operation. This handles
+        ordinary exceptions, but cannot recover from process termination mid-write.
+        """
+        with self.lock:
+            previous = self._snapshot(source)
+            old_ids = {point.id for point in previous}
+            new_ids = set(ids)
+            try:
+                if chunks:
+                    self.vector_store.add_documents(documents=chunks, ids=ids)
+                self._delete_ids(old_ids - new_ids)
+                yield
+            except Exception:
+                if previous:
+                    self.client.upsert(
+                        collection_name=self.collection_name, points=previous, wait=True
+                    )
+                self._delete_ids(new_ids - old_ids)
+                raise
+
+    def _delete_ids(self, ids: set) -> None:
+        if ids:
+            self.client.delete(
+                collection_name=self.collection_name,
+                points_selector=models.PointIdsList(points=list(ids)),
+                wait=True,
+            )
+
+    @synchronized
     def hybrid_search(
         self,
         query: str,
@@ -121,17 +168,7 @@ class HybridVectorStore:
         if self.count_chunks() == 0:
             return []
 
-        qdrant_filter: models.Filter | None = None
-        if source_filter:
-            qdrant_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="metadata.source",
-                        match=models.MatchValue(value=source_filter),
-                    )
-                ]
-            )
-
+        qdrant_filter = self._source_filter(source_filter) if source_filter else None
         results = self.vector_store.similarity_search_with_score(
             query=query,
             k=top_k,
@@ -147,47 +184,40 @@ class HybridVectorStore:
             docs.append(enriched)
         return docs
 
+    @staticmethod
+    def _source_filter(source: str) -> models.Filter:
+        return models.Filter(
+            must=[
+                models.FieldCondition(key="metadata.source", match=models.MatchValue(value=source))
+            ]
+        )
+
+    @synchronized
+    def has_source(self, source: str) -> bool:
+        return (
+            self.client.count(
+                collection_name=self.collection_name,
+                count_filter=self._source_filter(source),
+                exact=True,
+            ).count
+            > 0
+        )
+
+    @synchronized
     def delete_by_source(self, source: str) -> bool:
-        """Delete all indexed chunks belonging to a specific source filename."""
-        existing = self._count_source_chunks(source)
-        if existing == 0:
+        """Remove indexed points only. The ingestion pipeline also manages raw files."""
+        if not self.has_source(source):
             return False
-        self.client.delete(
-            collection_name=self.collection_name,
-            points_selector=models.FilterSelector(
-                filter=models.Filter(
-                    must=[
-                        models.FieldCondition(
-                            key="metadata.source",
-                            match=models.MatchValue(value=source),
-                        )
-                    ]
-                )
-            ),
-        )
-        logger.info("Deleted %d chunks for source '%s'", existing, source)
-        return True
+        with self.replace(source, [], []):
+            return True
 
-    def _count_source_chunks(self, source: str) -> int:
-        result = self.client.count(
-            collection_name=self.collection_name,
-            count_filter=models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="metadata.source",
-                        match=models.MatchValue(value=source),
-                    )
-                ]
-            ),
-            exact=True,
-        )
-        return int(result.count)
-
+    @synchronized
     def count_chunks(self) -> int:
         if not self.client.collection_exists(self.collection_name):
             return 0
         return int(self.client.count(collection_name=self.collection_name, exact=True).count)
 
+    @synchronized
     def list_documents(self) -> list[DocumentInfo]:
         """Aggregate indexed document summaries directly from Qdrant payloads."""
         if not self.client.collection_exists(self.collection_name):
@@ -202,7 +232,7 @@ class HybridVectorStore:
                 collection_name=self.collection_name,
                 limit=256,
                 offset=offset,
-                with_payload=True,
+                with_payload=["metadata"],
                 with_vectors=False,
             )
             for point in points:

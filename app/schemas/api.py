@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Citation(BaseModel):
@@ -12,7 +12,7 @@ class Citation(BaseModel):
     source: str = Field(..., description="Document filename")
     page: int | None = Field(default=None, description="1-based page number (if PDF)")
     section: str | None = Field(default=None, description="Section heading if available")
-    excerpt: str = Field(..., description="Short excerpt from the retrieved chunk")
+    excerpt: str = Field(..., description="Full cited passage")
 
 
 class ChatRequest(BaseModel):
@@ -28,6 +28,13 @@ class ChatRequest(BaseModel):
         default=None,
         description="Optional document filename to restrict retrieval to a single source.",
     )
+
+    @field_validator("message")
+    @classmethod
+    def nonblank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Enter a question.")
+        return value.strip()
 
 
 class ChatResponse(BaseModel):

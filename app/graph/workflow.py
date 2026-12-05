@@ -26,9 +26,9 @@ def build_rag_graph(
 
     Graph topology:
         START -> contextualize_query -> retrieve -> grade_documents
-        grade_documents --(relevant)--> generate -> END
-        grade_documents --(none & retries left)--> rewrite_query -> retrieve
-        grade_documents --(none & exhausted)--> refuse -> END
+        grade_documents --(usable evidence, search complete)--> generate -> END
+        grade_documents --(missing evidence & retries left)--> rewrite_query -> retrieve
+        grade_documents --(invalid grade or no evidence left)--> refuse -> END
     """
     nodes = RAGNodes(store=store, settings=settings, llm_factory=llm_factory)
     workflow = StateGraph(RAGState)

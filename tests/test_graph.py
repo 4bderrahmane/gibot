@@ -3,28 +3,15 @@
 from __future__ import annotations
 
 import pytest
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import MemorySaver
 
 from app.core.config import Settings
 from app.graph.prompts import REFUSAL_MESSAGE
+from app.graph.state import new_turn
 from app.graph.workflow import build_rag_graph
 from app.retrieval.store import HybridVectorStore
 from tests.conftest import ScriptedChatModel
-
-
-def _turn_input(question: str) -> dict:
-    return {
-        "messages": [HumanMessage(content=question)],
-        "source_filter": None,
-        "standalone_query": "",
-        "retrieved_docs": [],
-        "relevant_docs": [],
-        "rewrite_count": 0,
-        "refused": False,
-        "citations": [],
-        "steps": [],
-    }
 
 
 @pytest.mark.asyncio
@@ -41,7 +28,7 @@ async def test_graph_happy_path_generates_cited_answer(
     )
 
     result = await graph.ainvoke(
-        _turn_input("How do I retake a course using Form REG-42?"),
+        new_turn("How do I retake a course using Form REG-42?"),
         config={"configurable": {"thread_id": "t-happy"}},
     )
 
@@ -69,7 +56,7 @@ async def test_graph_corrective_rewrite_loop_recovers(
     )
 
     result = await graph.ainvoke(
-        _turn_input("redo failed class paperwork"),
+        new_turn("redo failed class paperwork"),
         config={"configurable": {"thread_id": "t-rewrite"}},
     )
 
@@ -101,7 +88,7 @@ async def test_graph_refuses_when_no_relevant_evidence_after_retry(
     )
 
     result = await graph.ainvoke(
-        _turn_input("What is the MCAT requirement for ENSA Berrechid Medical School?"),
+        new_turn("What is the MCAT requirement for ENSA Berrechid Medical School?"),
         config={"configurable": {"thread_id": "t-refuse"}},
     )
 
@@ -126,12 +113,12 @@ async def test_graph_multi_turn_contextualizes_followup(
     cfg = {"configurable": {"thread_id": "t-memory"}}
 
     # Turn 1: no prior history -> fast-path skips contextualize LLM call
-    r1 = await graph.ainvoke(_turn_input("Tell me about the Dean's Excellence Scholarship."), config=cfg)
+    r1 = await graph.ainvoke(new_turn("Tell me about the Dean's Excellence Scholarship."), config=cfg)
     assert "contextualize" not in fake_llm._calls
     assert len(r1["messages"]) == 2
 
     # Turn 2: follow-up -> checkpointer provides history -> contextualize LLM call executes
-    r2 = await graph.ainvoke(_turn_input("What GPA do I need to keep it?"), config=cfg)
+    r2 = await graph.ainvoke(new_turn("What GPA do I need to keep it?"), config=cfg)
     assert "contextualize" in fake_llm._calls
     assert r2["standalone_query"] == fake_llm.contextualized_query
     assert len(r2["messages"]) == 4

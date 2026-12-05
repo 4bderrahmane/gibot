@@ -1,4 +1,4 @@
-.PHONY: setup sample-docs ingest serve test eval lint
+.PHONY: setup sample-docs ingest serve test eval eval-full lint
 
 setup:
 	uv sync
@@ -11,7 +11,7 @@ ingest:
 	uv run python scripts/ingest.py
 
 serve:
-	uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+	uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 test:
 	uv run pytest -v

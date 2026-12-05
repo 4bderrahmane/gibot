@@ -9,7 +9,8 @@
 <body>
   <div class="app-shell">
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
+      <button class="btn btn-secondary mobile-only" id="closeDocs">Back to chat</button>
       <div class="brand">
         <div class="brand-mark">EB</div>
         <div>
@@ -65,7 +66,8 @@
     <main class="main-panel">
       <header class="topbar">
         <div class="topbar-left">
-          <span class="pill">Hybrid Search: Dense + BM25</span>
+          <button class="btn btn-primary btn-sm mobile-only" id="showDocs" aria-controls="sidebar">Documents</button>
+          <span class="pill desktop-only">Dense + BM25</span>
           <span class="pill pill-accent" id="threadPill">New Thread</span>
         </div>
         <div class="topbar-right">
@@ -74,8 +76,9 @@
         </div>
       </header>
 
+      <div class="demo-note">English demo · Sample documents include fictional policies. Check official school notices before acting.</div>
       <div class="api-warning" id="apiKeyBanner" hidden>
-        <strong>Gemini API key not configured yet.</strong>
+        <strong>Chat model credentials are missing.</strong>
         Copy <code>.env.example</code> to <code>.env</code>, add your free
         <code>GOOGLE_API_KEY</code> (from <code>aistudio.google.com/apikey</code>), and restart the server.
         Document upload &amp; Qdrant hybrid search already work offline!
@@ -86,8 +89,7 @@
           <div class="welcome-badge">ENSA Berrechid (UH1) · Grounded &amp; Cited RAG</div>
           <h2>Ask anything about ENSA Berrechid</h2>
           <p>
-            Answers are retrieved via <strong>Qdrant Hybrid Search</strong>, graded for relevance by a
-            <strong>LangGraph Corrective RAG</strong> workflow, and grounded strictly in ENSA Berrechid documents.
+            Ask in English. Select a numbered reference to read the passage behind an answer.
           </p>
 
           <div class="prompt-grid">
@@ -116,7 +118,7 @@
           id="messageInput"
           rows="1"
           placeholder="Ask about GI/ISIBD/IA/GMSI tracks, PFE dossier, Rattrapage, LAMSAD/LISA labs, HENALLUX double degree, Minhaty..."
-          required
+          aria-label="Ask a question in English" maxlength="2000" required
         ></textarea>
         <button class="btn btn-primary send-btn" id="sendBtn" type="submit">Send</button>
       </form>
@@ -141,8 +143,8 @@
           <div class="flow-arrow">↓</div>
           <div class="flow-step">3. grade_documents <span>(Pydantic structured relevance filter)</span></div>
           <div class="flow-branches">
-            <div class="branch branch-ok">Relevant found → <strong>generate</strong> (cited answer) → END</div>
-            <div class="branch branch-retry">None found (retry left) → <strong>rewrite_query</strong> ↺ retrieve</div>
+            <div class="branch branch-ok">Evidence available → <strong>generate</strong> (check references) → END</div>
+            <div class="branch branch-retry">Missing evidence (retry left) → <strong>rewrite_query</strong> ↺ retrieve</div>
             <div class="branch branch-stop">None found (exhausted) → <strong>refuse</strong> (safe fallback) → END</div>
           </div>
         </div>

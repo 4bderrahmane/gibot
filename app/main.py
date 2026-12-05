@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from functools import cache
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -70,9 +70,12 @@ def create_app(
                     sum(summary.values()),
                 )
 
-        active_llm_factory = llm_factory or (
-            lambda: get_chat_model(_live_settings(), streaming=True)
-        )
+        @cache
+        def configured_model() -> BaseChatModel:
+            # Failed setup is not cached, so adding a missing key still works.
+            return get_chat_model(_live_settings(), streaming=True)
+
+        active_llm_factory = llm_factory or configured_model
 
         app.state.settings = active_settings
         app.state.live_settings = _live_settings
@@ -123,14 +126,6 @@ def create_app(
             "Qdrant Hybrid Search (Dense + BM25), Gemini API, and FastAPI."
         ),
         lifespan=lifespan,
-    )
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
     )
 
     app.include_router(api_router)

@@ -28,7 +28,7 @@ def main() -> None:
     parser.add_argument(
         "--reset",
         action="store_true",
-        help="Drop and recreate the Qdrant collection before ingesting.",
+        help="Replace the index with the selected directory after parsing all files.",
     )
     args = parser.parse_args()
 

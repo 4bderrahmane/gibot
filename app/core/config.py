@@ -58,6 +58,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _normalize_keys(self) -> Settings:
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError("CHUNK_OVERLAP must be smaller than CHUNK_SIZE")
         # Allow either GOOGLE_API_KEY or GEMINI_API_KEY seamlessly
         if not self.google_api_key and self.gemini_api_key:
             self.google_api_key = self.gemini_api_key
