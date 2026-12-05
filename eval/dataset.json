@@ -5,7 +5,8 @@
     "question": "Who is the director of ENSA Berrechid and which university is it affiliated with?",
     "expected_sources": ["ensab_programs_and_departments.pdf"],
     "expected_facts": ["Prof. Nadia Machkour", "Hassan First University"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["led by Director Prof. Nadia Machkour", "affiliated with Hassan First University"]
   },
   {
     "id": "q02",
@@ -13,7 +14,8 @@
     "question": "What engineering tracks (filieres) are offered in the 3-year Engineering Cycle at ENSA Berrechid?",
     "expected_sources": ["ensab_programs_and_departments.pdf"],
     "expected_facts": ["GI", "ISIBD", "Aeronautical Engineering", "GMSI", "GEE", "ASD"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Computer Engineering (Genie Informatique", "Information Systems & Big Data Engineering", "Aeronautical Engineering (Ingenierie", "Mechatronics & Intelligent Systems Engineering", "Energy & Environmental Engineering", "Automotive & Digital Solutions"]
   },
   {
     "id": "q03",
@@ -21,7 +23,8 @@
     "question": "What are the four teaching departments at ENSA Berrechid?",
     "expected_sources": ["ensab_programs_and_departments.pdf"],
     "expected_facts": ["Computer Engineering and Mathematics", "Electrical Engineering and Renewable Energies", "Industrial Systems Engineering", "Management and Communication"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Computer Engineering and Mathematics", "Electrical Engineering and Renewable Energies", "Industrial Systems Engineering", "Management and Communication"]
   },
   {
     "id": "q04",
@@ -29,7 +32,8 @@
     "question": "When are the Autumn 2026-2027 Normal Session and Rattrapage exams scheduled?",
     "expected_sources": ["ensab_academic_calendar_2026_2027.pdf"],
     "expected_facts": ["January 4", "January 16, 2027", "January 25", "January 30, 2027"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Monday, January 4 through Saturday, January 16, 2027", "Monday, January 25 through Saturday, January 30, 2027"]
   },
   {
     "id": "q05",
@@ -37,7 +41,8 @@
     "question": "What is the online re-registration portal URL and deadline for returning students in September 2026?",
     "expected_sources": ["ensab_academic_calendar_2026_2027.pdf"],
     "expected_facts": ["www-ensab.uh1.ac.ma/Reinscription/login", "September 11, 2026"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["closes on September 11, 2026", "www-ensab.uh1.ac.ma/Reinscription/login"]
   },
   {
     "id": "q06",
@@ -45,7 +50,8 @@
     "question": "What minimum score out of 20 is required to validate a module in API versus the Engineering Cycle, and what are the eliminatory grades?",
     "expected_sources": ["ensab_academic_regulations.pdf"],
     "expected_facts": ["10/20", "6/20", "12/20", "8/20"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["weighted average of at least 10/20", "of 6/20", "weighted average of at least 12/20", "floor of 8/20"]
   },
   {
     "id": "q07",
@@ -53,15 +59,17 @@
     "question": "What form must an Ajourne repeating student submit at Scolarite, and what is the deadline for submitting medical certificates for absences?",
     "expected_sources": ["ensab_academic_regulations.pdf"],
     "expected_facts": ["Form SCO-04", "48 business hours"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Form SCO-04", "48 business hours of returning"]
   },
   {
     "id": "q08",
     "category": "single_doc",
     "question": "What is the minimum duration of the 5th-year PFE internship, and what documents must be included in the final PFE submission dossier?",
     "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
-    "expected_facts": ["4 months", "16 weeks", "Convention de Stage", "Attestation de Stage", "Fiche d'Appreciation"],
-    "expected_refusal": false
+    "expected_facts": ["4 months", "16 weeks", "Convention de Stage", "Attestation de Stage", "Fiche d'Appreciation", "Three bound copies and PDF upload", "Both supervisors sign"],
+    "expected_refusal": false,
+    "evidence": ["minimum of 4 months (16 weeks)", "Three (3) bound printed copies", "Original fully signed Convention de Stage", "Official Internship Completion Certificate", "Sealed Company Evaluation Sheet"]
   },
   {
     "id": "q09",
@@ -69,7 +77,8 @@
     "question": "How is the final PFE grade weighted and what form is used for the Convention de Stage?",
     "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
     "expected_facts": ["Form STG-01", "30%", "35%", "35%", "12/20"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Form STG-01", "Industrial Supervisor evaluation (30%)", "originality (35%)", "technical mastery (35%)", "minimum score of 12/20"]
   },
   {
     "id": "q10",
@@ -77,7 +86,8 @@
     "question": "What are the two research laboratories at ENSA Berrechid and who directs each of them?",
     "expected_sources": ["ensab_research_and_international.pdf"],
     "expected_facts": ["LAMSAD", "Prof. Boujemaa Achchab", "LISA", "Prof. Taoufiq Mouhib"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["directed by Prof. Boujemaa Achchab", "directed by Prof. Taoufiq Mouhib"]
   },
   {
     "id": "q11",
@@ -85,7 +95,8 @@
     "question": "Which European partner institution has a double-degree agreement with ENSA Berrechid, and which tracks are covered?",
     "expected_sources": ["ensab_research_and_international.pdf"],
     "expected_facts": ["HENALLUX", "Belgium", "Aeronautical Engineering", "GEE", "GMSI"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["HENALLUX (Haute Ecole", "tracks including Aeronautical Engineering", "Environmental Engineering (GEE), and Mechatronics"]
   },
   {
     "id": "q12",
@@ -93,7 +104,8 @@
     "question": "How much is tuition for the initial State Engineer cycle at ENSA Berrechid, and how do students get Minhaty scholarships?",
     "expected_sources": ["ensab_campus_services_and_it.pdf"],
     "expected_facts": ["0 MAD", "free", "Minhaty", "three trimesters"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["zero tuition fees", "national Minhaty platform", "three trimesters per academic year"]
   },
   {
     "id": "q13",
@@ -101,31 +113,35 @@
     "question": "What is the official postal address, phone number, and Scolarite email of ENSA Berrechid?",
     "expected_sources": ["ensab_student_life_and_faq.md"],
     "expected_facts": ["Avenue de l'Universite", "B.P. 218", "+212 5-22-32-47-58", "ensa.etudes@uhp.ac.ma"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["Avenue de l'Universite, B.P. 218", "+212 5-22-32-47-58", "ensa.etudes@uhp.ac.ma"]
   },
   {
     "id": "q14",
     "category": "multi_doc",
-    "question": "When is the June 2027 PFE report deposit deadline, and what email address handles internship and PFE dossiers?",
+    "question": "When is the June 2027 PFE report due, and when is the mid-term progress report required?",
     "expected_sources": ["ensab_academic_calendar_2026_2027.pdf", "ensab_internships_and_pfe_guide.pdf"],
-    "expected_facts": ["June 15, 2027", "ensa.stages@uhp.ac.ma"],
-    "expected_refusal": false
+    "expected_facts": ["June 15, 2027", "after Week 8"],
+    "expected_refusal": false,
+    "evidence": ["June 15, 2027", "after Week 8"]
   },
   {
     "id": "q15",
-    "category": "multi_doc",
+    "category": "single_doc",
     "question": "What Wi-Fi networks and free software licenses are available on campus, and how long can students borrow library books?",
     "expected_sources": ["ensab_campus_services_and_it.pdf"],
     "expected_facts": ["ENSAB-Campus", "EduRoam", "JetBrains", "MATLAB", "3 books", "14 calendar days"],
-    "expected_refusal": false
+    "expected_refusal": false,
+    "evidence": ["'ENSAB-Campus' or 'EduRoam'", "JetBrains Educational Pack", "GitHub Student Developer Pack, MATLAB", "Campus-Wide access, and Autodesk Education tools", "3 books for 14 calendar days"]
   },
   {
     "id": "q16",
     "category": "multi_doc",
     "question": "How can CPGE or DUT graduates enter ENSA Berrechid directly into Year 3, and how does the AEI help welcome new students?",
-    "expected_sources": ["ensab_programs_and_departments.pdf", "ensab_student_life_and_faq.md"],
-    "expected_facts": ["CNC", "Passerelle", "Integration Week", "AEI"],
-    "expected_refusal": false
+    "expected_sources": ["ensab_programs_and_departments.pdf", "ensab_academic_calendar_2026_2027.pdf"],
+    "expected_facts": ["CNC for CPGE", "competitive file review and exams for DUT", "AEI co-organizes Integration Week"],
+    "expected_refusal": false,
+    "evidence": ["CNC) for CPGE students", "written/oral entrance exams for holders of a DUT", "co-organized with the Engineering Students Association"]
   },
   {
     "id": "q17",
@@ -157,6 +173,163 @@
     "question": "What is the tuition fee for the PhD in Marine Biology at ENSA Berrechid?",
     "expected_sources": [],
     "expected_facts": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q21",
+    "category": "paraphrase",
+    "question": "My final placement lasts only twelve weeks. Is that long enough?",
+    "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["No", "minimum 16 weeks"],
+    "evidence": ["minimum of 4 months (16 weeks)"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q22",
+    "category": "paraphrase",
+    "question": "I lost my campus card. What should I bring and how long will a replacement take?",
+    "expected_sources": ["ensab_student_life_and_faq.md"],
+    "expected_facts": ["ID or passport copy", "photo", "declaration of loss", "5 business days"],
+    "evidence": ["copy of your National ID Card", "one passport photo", "declaration of loss", "within 5 business days"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q23",
+    "category": "paraphrase",
+    "question": "Can I take an old graduation report home from the library?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["On-site consultation only"],
+    "evidence": ["reference manuals are available for on-site consultation only"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q24",
+    "category": "paraphrase",
+    "question": "Can I use a coding assistant to debug my final project?",
+    "expected_sources": ["ensab_academic_regulations.pdf"],
+    "expected_facts": ["Supervisor authorization", "disclosure in Tools & Methodology"],
+    "evidence": ["debugging, or language polishing", "explicitly disclosed"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q25",
+    "category": "paraphrase",
+    "question": "Where do I go if I am locked out of Moodle?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["Block B, Room B04", "it.support@ensab.uh1.ac.ma"],
+    "evidence": ["Block B, Room B04", "it.support@ensab.uh1.ac.ma", "Moodle login issues"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q26",
+    "category": "paraphrase",
+    "question": "How early should I hand in the paperwork before starting at a company?",
+    "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["at least 10 business days", "3 copies", "insurance proof"],
+    "evidence": ["Submit 3 printed copies plus proof", "at least 10 business days"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q27",
+    "category": "paraphrase",
+    "question": "Can I still study in the library at 7 pm on a weekday during exams?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["Yes, until 20:00 during exams"],
+    "evidence": ["reading room hours extend until 20:00"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q28",
+    "category": "multi_doc",
+    "question": "When do spring resits start in 2027, and is the better mark capped?",
+    "expected_sources": ["ensab_academic_calendar_2026_2027.pdf", "ensab_academic_regulations.pdf"],
+    "expected_facts": ["June 28", "higher mark", "cap at validation threshold unless otherwise specified"],
+    "evidence": ["Monday, June 28", "highest score between", "capped at the validation threshold"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q29",
+    "category": "multi_doc",
+    "question": "I need a transcript for a mobility application. How long does it take and when do applications open?",
+    "expected_sources": ["ensab_student_life_and_faq.md", "ensab_research_and_international.pdf"],
+    "expected_facts": ["48 business hours", "February-March"],
+    "evidence": ["Standard processing time is 48 business hours", "each year in February-March"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q30",
+    "category": "partial",
+    "question": "What does annual student insurance typically cost, and can I pay in cryptocurrency?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["60 to 100 MAD", "payment method unspecified"],
+    "evidence": ["60 to 100 MAD"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q31",
+    "category": "partial",
+    "question": "How many books may I borrow and what is the overdue fine per day?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["3 books", "fine unspecified"],
+    "evidence": ["3 books for 14 calendar days"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q32",
+    "category": "follow_up",
+    "question": "Can I renew them?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["once for 7 days if not reserved"],
+    "evidence": ["renewable once for 7 days if not reserved"],
+    "expected_refusal": false,
+    "history": ["How long can I borrow library books?", "The loan period is 14 calendar days."],
+    "retrieval_query": "Can I renew borrowed library books?"
+  },
+  {
+    "id": "q33",
+    "category": "follow_up",
+    "question": "What extra paperwork do I need if I do it abroad?",
+    "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["travel insurance certificate"],
+    "evidence": ["additional travel insurance certificate"],
+    "expected_refusal": false,
+    "history": ["Can I do my internship outside Morocco?", "International internships are encouraged."],
+    "retrieval_query": "What extra paperwork is needed for an internship abroad?"
+  },
+  {
+    "id": "q34",
+    "category": "out_of_scope",
+    "question": "What is the exact daily fine for returning a library book late?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "evidence": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q35",
+    "category": "out_of_scope",
+    "question": "What is the Wi-Fi password for visitors?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "evidence": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q36",
+    "category": "out_of_scope",
+    "question": "Who will supervise my individual PFE next semester?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "evidence": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q37",
+    "category": "out_of_scope",
+    "question": "What is the application deadline for the 2031 double-degree intake?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "evidence": [],
     "expected_refusal": true
   }
 ]
