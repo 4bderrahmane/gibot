@@ -1,162 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENSA Berrechid UniRAG — Engineering School Q&amp;A Assistant</title>
-  <link rel="stylesheet" href="/static/styles.css" />
-</head>
-<body>
-  <div class="app-shell">
-    <!-- Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <button class="btn btn-secondary mobile-only" id="closeDocs">Back to chat</button>
-      <div class="brand">
-        <div class="brand-mark">EB</div>
-        <div>
-          <h1>ENSA Berrechid</h1>
-          <p class="brand-sub">Hassan First University (UH1)</p>
-        </div>
-      </div>
-
-      <div class="status-card" id="statusCard">
-        <div class="status-row">
-          <span class="dot" id="statusDot"></span>
-          <span id="statusText">Connecting...</span>
-        </div>
-        <div class="status-meta" id="statusMeta">Loading system configuration...</div>
-      </div>
-
-      <div class="sidebar-section">
-        <div class="section-header">
-          <span>Knowledge Base</span>
-          <span class="badge" id="chunkCountBadge">0 chunks</span>
-        </div>
-
-        <label class="dropzone" id="dropzone" for="fileInput">
-          <input type="file" id="fileInput" accept=".pdf,.md,.markdown,.txt" hidden />
-          <div class="dropzone-title">+ Upload PDF, MD, or TXT</div>
-          <div class="dropzone-hint">Drag &amp; drop or click to hot-index into Qdrant</div>
-        </label>
-        <div class="upload-feedback" id="uploadFeedback" hidden></div>
-
-        <div class="filter-group">
-          <label for="sourceFilter">Scope search to document</label>
-          <select id="sourceFilter">
-            <option value="">All indexed documents</option>
-          </select>
-        </div>
-
-        <ul class="doc-list" id="docList">
-          <li class="doc-empty">Loading documents...</li>
-        </ul>
-      </div>
-
-      <div class="sidebar-footer">
-        <button class="btn btn-secondary" id="viewGraphBtn" type="button">
-          Inspect LangGraph Flow
-        </button>
-        <button class="btn btn-ghost" id="reindexBtn" type="button">
-          Re-index data/raw/
-        </button>
-      </div>
-    </aside>
-
-    <!-- Main Chat Area -->
-    <main class="main-panel">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="btn btn-primary btn-sm mobile-only" id="showDocs" aria-controls="sidebar">Documents</button>
-          <span class="pill desktop-only">Dense + BM25</span>
-          <span class="pill pill-accent" id="threadPill">New Thread</span>
-        </div>
-        <div class="topbar-right">
-          <a href="/docs" target="_blank" rel="noopener" class="topbar-link">FastAPI Docs ↗</a>
-          <button class="btn btn-primary btn-sm" id="newChatBtn" type="button">+ New Chat</button>
-        </div>
-      </header>
-
-      <div class="demo-note">English demo · Sample documents include fictional policies. Check official school notices before acting.</div>
-      <div class="api-warning" id="apiKeyBanner" hidden>
-        <strong>Chat model credentials are missing.</strong>
-        Copy <code>.env.example</code> to <code>.env</code>, add your free
-        <code>GOOGLE_API_KEY</code> (from <code>aistudio.google.com/apikey</code>), and restart the server.
-        Document upload &amp; Qdrant hybrid search already work offline!
-      </div>
-
-      <section class="chat-feed" id="chatFeed">
-        <div class="welcome" id="welcomeScreen">
-          <div class="welcome-badge">ENSA Berrechid (UH1) · Grounded &amp; Cited RAG</div>
-          <h2>Ask anything about ENSA Berrechid</h2>
-          <p>
-            Ask in English. Select a numbered reference to read the passage behind an answer.
-          </p>
-
-          <div class="prompt-grid">
-            <button class="prompt-card" data-prompt="What engineering tracks (filieres) are offered at ENSA Berrechid, and how do students get admitted?">
-              <span class="prompt-tag">Programs &amp; Tracks</span>
-              <span class="prompt-text">What engineering tracks (filieres) are offered at ENSA Berrechid, and how do students get admitted?</span>
-            </button>
-            <button class="prompt-card" data-prompt="What are the PFE internship duration requirements, submission dossier items, and contact email?">
-              <span class="prompt-tag">Internships &amp; PFE</span>
-              <span class="prompt-text">What are the PFE internship duration requirements, submission dossier items, and contact email?</span>
-            </button>
-            <button class="prompt-card" data-prompt="What score out of 20 is needed to validate a module in API vs. the Engineering Cycle, and how does Rattrapage work?">
-              <span class="prompt-tag">Grading &amp; Rattrapage</span>
-              <span class="prompt-text">What score out of 20 is needed to validate a module in API vs. the Engineering Cycle, and how does Rattrapage work?</span>
-            </button>
-            <button class="prompt-card" data-prompt="What are the MCAT admission requirements for the ENSA Berrechid Medical School?">
-              <span class="prompt-tag">Anti-Hallucination Test</span>
-              <span class="prompt-text">What are the MCAT admission requirements for the ENSA Berrechid Medical School?</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <form class="composer" id="chatForm">
-        <textarea
-          id="messageInput"
-          rows="1"
-          placeholder="Ask about GI/ISIBD/IA/GMSI tracks, PFE dossier, Rattrapage, LAMSAD/LISA labs, HENALLUX double degree, Minhaty..."
-          aria-label="Ask a question in English" maxlength="2000" required
-        ></textarea>
-        <button class="btn btn-primary send-btn" id="sendBtn" type="submit">Send</button>
-      </form>
-    </main>
-  </div>
-
-  <!-- LangGraph Architecture Modal -->
-  <div class="modal-backdrop" id="graphModal" hidden>
-    <div class="modal">
-      <div class="modal-header">
-        <div>
-          <h3>LangGraph Corrective RAG Workflow</h3>
-          <p class="modal-sub">Live topology exported from <code>GET /api/v1/graph/mermaid</code></p>
-        </div>
-        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="flow-visual">
-          <div class="flow-step">1. contextualize_query <span>(history -> standalone query)</span></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-step">2. retrieve <span>(Qdrant Hybrid Dense + BM25 RRF)</span></div>
-          <div class="flow-arrow">↓</div>
-          <div class="flow-step">3. grade_documents <span>(Pydantic structured relevance filter)</span></div>
-          <div class="flow-branches">
-            <div class="branch branch-ok">Evidence available → <strong>generate</strong> (check references) → END</div>
-            <div class="branch branch-retry">Missing evidence (retry left) → <strong>rewrite_query</strong> ↺ retrieve</div>
-            <div class="branch branch-stop">None found (exhausted) → <strong>refuse</strong> (safe fallback) → END</div>
-          </div>
-        </div>
-        <div class="mermaid-header">
-          <span>Mermaid Source (paste into your report or GitHub README)</span>
-          <button class="btn btn-secondary btn-sm" id="copyMermaidBtn" type="button">Copy Mermaid</button>
-        </div>
-        <pre class="mermaid-code" id="mermaidCode">Loading...</pre>
-      </div>
-    </div>
-  </div>
-
-  <script src="/static/app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ENSA Berrechid Assistant: grounded, cited answers from official school documents."
+    />
+    <meta name="theme-color" content="#d3d2c8" />
+    <title>ENSA Berrechid Assistant</title>
+    <script type="module" crossorigin src="/static/assets/index-BCQB3D49.js"></script>
+    <link rel="stylesheet" crossorigin href="/static/assets/index-CLwQmE9m.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>ENSA Berrechid Assistant needs JavaScript to run.</noscript>
+  </body>
 </html>
