@@ -1,0 +1,58 @@
+[project]
+name = "unirag-bot"
+version = "0.1.0"
+description = "Production-style Corrective RAG Q&A chatbot built with LangChain, LangGraph, Qdrant, Gemini, and FastAPI"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "aiosqlite>=0.20.0",
+    "fastapi>=0.115.0",
+    "fastembed>=0.5.0",
+    "fpdf2>=2.8.0",
+    "httpx>=0.27.0",
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langchain-google-genai>=2.1.0",
+    "langchain-qdrant>=0.2.0",
+    "langchain-text-splitters>=0.3.0",
+    "langgraph>=0.2.60",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "pypdf>=5.0.0",
+    "python-multipart>=0.0.12",
+    "qdrant-client>=1.12.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=0.3.0"]
+groq = ["langchain-groq>=0.2.0"]
+ollama = ["langchain-ollama>=0.2.0"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

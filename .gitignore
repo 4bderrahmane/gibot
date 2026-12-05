@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & secrets
+.env
+.env.local
+
+# Local persistent stores & runtime data
+data/storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Evaluation outputs
+eval/results/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

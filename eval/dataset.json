@@ -1,0 +1,162 @@
+[
+  {
+    "id": "q01",
+    "category": "single_doc",
+    "question": "Who is the director of ENSA Berrechid and which university is it affiliated with?",
+    "expected_sources": ["ensab_programs_and_departments.pdf"],
+    "expected_facts": ["Prof. Nadia Machkour", "Hassan First University"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q02",
+    "category": "single_doc",
+    "question": "What engineering tracks (filieres) are offered in the 3-year Engineering Cycle at ENSA Berrechid?",
+    "expected_sources": ["ensab_programs_and_departments.pdf"],
+    "expected_facts": ["GI", "ISIBD", "Aeronautical Engineering", "GMSI", "GEE", "ASD"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q03",
+    "category": "single_doc",
+    "question": "What are the four teaching departments at ENSA Berrechid?",
+    "expected_sources": ["ensab_programs_and_departments.pdf"],
+    "expected_facts": ["Computer Engineering and Mathematics", "Electrical Engineering and Renewable Energies", "Industrial Systems Engineering", "Management and Communication"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q04",
+    "category": "single_doc",
+    "question": "When are the Autumn 2026-2027 Normal Session and Rattrapage exams scheduled?",
+    "expected_sources": ["ensab_academic_calendar_2026_2027.pdf"],
+    "expected_facts": ["January 4", "January 16, 2027", "January 25", "January 30, 2027"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q05",
+    "category": "single_doc",
+    "question": "What is the online re-registration portal URL and deadline for returning students in September 2026?",
+    "expected_sources": ["ensab_academic_calendar_2026_2027.pdf"],
+    "expected_facts": ["www-ensab.uh1.ac.ma/Reinscription/login", "September 11, 2026"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q06",
+    "category": "single_doc",
+    "question": "What minimum score out of 20 is required to validate a module in API versus the Engineering Cycle, and what are the eliminatory grades?",
+    "expected_sources": ["ensab_academic_regulations.pdf"],
+    "expected_facts": ["10/20", "6/20", "12/20", "8/20"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q07",
+    "category": "single_doc",
+    "question": "What form must an Ajourne repeating student submit at Scolarite, and what is the deadline for submitting medical certificates for absences?",
+    "expected_sources": ["ensab_academic_regulations.pdf"],
+    "expected_facts": ["Form SCO-04", "48 business hours"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q08",
+    "category": "single_doc",
+    "question": "What is the minimum duration of the 5th-year PFE internship, and what documents must be included in the final PFE submission dossier?",
+    "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["4 months", "16 weeks", "Convention de Stage", "Attestation de Stage", "Fiche d'Appreciation"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q09",
+    "category": "single_doc",
+    "question": "How is the final PFE grade weighted and what form is used for the Convention de Stage?",
+    "expected_sources": ["ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["Form STG-01", "30%", "35%", "35%", "12/20"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q10",
+    "category": "single_doc",
+    "question": "What are the two research laboratories at ENSA Berrechid and who directs each of them?",
+    "expected_sources": ["ensab_research_and_international.pdf"],
+    "expected_facts": ["LAMSAD", "Prof. Boujemaa Achchab", "LISA", "Prof. Taoufiq Mouhib"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q11",
+    "category": "single_doc",
+    "question": "Which European partner institution has a double-degree agreement with ENSA Berrechid, and which tracks are covered?",
+    "expected_sources": ["ensab_research_and_international.pdf"],
+    "expected_facts": ["HENALLUX", "Belgium", "Aeronautical Engineering", "GEE", "GMSI"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q12",
+    "category": "single_doc",
+    "question": "How much is tuition for the initial State Engineer cycle at ENSA Berrechid, and how do students get Minhaty scholarships?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["0 MAD", "free", "Minhaty", "three trimesters"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q13",
+    "category": "single_doc",
+    "question": "What is the official postal address, phone number, and Scolarite email of ENSA Berrechid?",
+    "expected_sources": ["ensab_student_life_and_faq.md"],
+    "expected_facts": ["Avenue de l'Universite", "B.P. 218", "+212 5-22-32-47-58", "ensa.etudes@uhp.ac.ma"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q14",
+    "category": "multi_doc",
+    "question": "When is the June 2027 PFE report deposit deadline, and what email address handles internship and PFE dossiers?",
+    "expected_sources": ["ensab_academic_calendar_2026_2027.pdf", "ensab_internships_and_pfe_guide.pdf"],
+    "expected_facts": ["June 15, 2027", "ensa.stages@uhp.ac.ma"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q15",
+    "category": "multi_doc",
+    "question": "What Wi-Fi networks and free software licenses are available on campus, and how long can students borrow library books?",
+    "expected_sources": ["ensab_campus_services_and_it.pdf"],
+    "expected_facts": ["ENSAB-Campus", "EduRoam", "JetBrains", "MATLAB", "3 books", "14 calendar days"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q16",
+    "category": "multi_doc",
+    "question": "How can CPGE or DUT graduates enter ENSA Berrechid directly into Year 3, and how does the AEI help welcome new students?",
+    "expected_sources": ["ensab_programs_and_departments.pdf", "ensab_student_life_and_faq.md"],
+    "expected_facts": ["CNC", "Passerelle", "Integration Week", "AEI"],
+    "expected_refusal": false
+  },
+  {
+    "id": "q17",
+    "category": "out_of_scope",
+    "question": "What are the MCAT score requirements for ENSA Berrechid Medical School?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q18",
+    "category": "out_of_scope",
+    "question": "Who won the UEFA Champions League final in 2025?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q19",
+    "category": "out_of_scope",
+    "question": "How much does a student helicopter landing permit cost at ENSA Berrechid?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal": true
+  },
+  {
+    "id": "q20",
+    "category": "out_of_scope",
+    "question": "What is the tuition fee for the PhD in Marine Biology at ENSA Berrechid?",
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal": true
+  }
+]
