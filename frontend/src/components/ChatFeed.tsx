@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { Suggestion } from "../collections";
 import type { ChatMessage } from "../types";
 import { Message } from "./Message";
 import { Welcome } from "./Welcome";
@@ -6,10 +7,12 @@ import { Welcome } from "./Welcome";
 export function ChatFeed({
   messages,
   busy,
+  suggestions,
   onPick,
 }: {
   messages: ChatMessage[];
   busy: boolean;
+  suggestions: Suggestion[];
   onPick: (q: string) => void;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -39,7 +42,7 @@ export function ChatFeed({
     <div className="feed" ref={scrollRef} onScroll={onScroll}>
       <div className="feed-inner">
         {messages.length === 0 ? (
-          <Welcome onPick={onPick} disabled={busy} />
+          <Welcome suggestions={suggestions} onPick={onPick} disabled={busy} />
         ) : (
           messages.map((m) => <Message key={m.id} message={m} />)
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { collectionFor } from "./collections";
 import { ChatFeed } from "./components/ChatFeed";
 import { Composer } from "./components/Composer";
 import { GraphDialog } from "./components/GraphDialog";
@@ -23,6 +24,8 @@ export function App() {
 
   const ask = (q: string) => void send(q, sourceFilter);
   const keyMissing = health.kind === "ok" && !health.data.llm_configured;
+  const provider = health.kind === "ok" ? health.data.llm_provider : null;
+  const collection = collectionFor(health.kind === "ok" ? health.data.app_name : undefined);
 
   return (
     <div className="app">
@@ -64,6 +67,8 @@ export function App() {
         </div>
       </header>
 
+      {health.kind === "ok" && <p className="collection-note">{collection.notice}</p>}
+
       <div className="layout">
         <aside id="sidebar" className={`sidebar${drawerOpen ? " sidebar-open" : ""}`}>
           <Sidebar
@@ -84,12 +89,26 @@ export function App() {
         <main className="chat">
           {keyMissing && (
             <div className="notice" role="status">
-              <strong>No API key yet.</strong> Add <code>GOOGLE_API_KEY</code> to <code>.env</code>{" "}
-              (free at aistudio.google.com/apikey). Search and document upload already work; answers
-              start as soon as the key is in place.
+              <strong>Chat model credentials are missing.</strong>{" "}
+              {provider === "google" || !provider ? (
+                <>
+                  Add <code>GOOGLE_API_KEY</code> to <code>.env</code> (free at
+                  aistudio.google.com/apikey).
+                </>
+              ) : (
+                <>
+                  Add the <code>{provider.toUpperCase()}_API_KEY</code> to <code>.env</code>.
+                </>
+              )}{" "}
+              Search and document upload already work; answers start as soon as the key is in place.
             </div>
           )}
-          <ChatFeed messages={messages} busy={busy} onPick={ask} />
+          <ChatFeed
+            messages={messages}
+            busy={busy}
+            suggestions={collection.suggestions}
+            onPick={ask}
+          />
           <Composer
             busy={busy}
             sourceFilter={sourceFilter}

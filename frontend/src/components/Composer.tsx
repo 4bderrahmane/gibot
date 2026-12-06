@@ -58,7 +58,7 @@ export function Composer({
       )}
       <div className="composer-box">
         <label htmlFor="question" className="sr-only">
-          Your question
+          Ask a question in English
         </label>
         <textarea
           id="question"
@@ -66,7 +66,7 @@ export function Composer({
           rows={1}
           value={value}
           maxLength={2000}
-          placeholder="Ask about tracks, PFE, rattrapage, scholarships…"
+          placeholder="Ask in English about tracks, PFE, resits, scholarships…"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
         />

@@ -94,7 +94,7 @@ export function Sidebar({
   };
 
   const remove = async (source: string) => {
-    if (!window.confirm(`Remove "${source}" from the index? This also deletes the file from data/raw/.`)) {
+    if (!window.confirm(`Delete "${source}" from the index and remove its original file from disk?`)) {
       return;
     }
     try {

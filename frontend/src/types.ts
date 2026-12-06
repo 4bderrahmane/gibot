@@ -5,7 +5,12 @@ export interface Citation {
   source: string;
   page: number | null;
   section: string | null;
+  /** Full cited passage */
   excerpt: string;
+  /** Original publication on the school website, when known */
+  source_url: string | null;
+  /** Passage comes from an OCR transcription of a scan */
+  ocr: boolean;
 }
 
 export interface Health {
@@ -65,6 +70,10 @@ export interface DonePayload {
 export type StreamEvent =
   | { type: "meta"; thread_id: string }
   | { type: "status"; node: string; label: string }
+  /** The model starts (or restarts) writing a draft; references are not checked yet. */
+  | { type: "draft_start" }
+  | { type: "draft"; content: string }
+  /** The final, reference-checked answer (sent once, replaces the draft). */
   | { type: "token"; content: string }
   | ({ type: "done" } & DonePayload)
   | { type: "error"; detail: string; code: string };
@@ -73,6 +82,8 @@ export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** `content` is an unchecked draft still being written */
+  draft: boolean;
   pending: boolean;
   steps: string[];
   activeLabel: string | null;

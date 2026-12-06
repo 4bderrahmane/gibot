@@ -10,6 +10,7 @@ function emptyMessage(role: ChatMessage["role"], content = ""): ChatMessage {
     id: nextId(),
     role,
     content,
+    draft: false,
     pending: role === "assistant",
     steps: [],
     activeLabel: role === "assistant" ? "Starting…" : null,
@@ -57,8 +58,19 @@ export function useChat() {
               activeLabel: event.label || event.node,
             }));
             break;
-          case "token":
+          case "draft_start":
+            patch(assistant.id, () => ({
+              content: "",
+              draft: true,
+              activeLabel: "Draft · references pending",
+            }));
+            break;
+          case "draft":
             patch(assistant.id, (m) => ({ content: m.content + (event.content ?? "") }));
+            break;
+          case "token":
+            // The checked answer replaces whatever draft was streamed.
+            patch(assistant.id, () => ({ content: event.content ?? "", draft: false }));
             break;
           case "done":
             patch(assistant.id, (m) => ({
@@ -94,8 +106,21 @@ export function useChat() {
           }));
         }
       } finally {
-        // A stream that ends without `done` or `error` must not leave a spinner behind.
-        patch(assistant.id, (m) => (m.pending ? { pending: false, activeLabel: null } : {}));
+        // A stream that ends without `done` or `error` was cut off: say so instead of
+        // leaving a spinner or a half-written draft that looks like an answer.
+        if (!controller.signal.aborted) {
+          patch(assistant.id, (m) =>
+            m.pending
+              ? {
+                  pending: false,
+                  activeLabel: null,
+                  error:
+                    m.error ??
+                    "Connection interrupted before the answer was complete. Please retry.",
+                }
+              : {},
+          );
+        }
         if (abortRef.current === controller) {
           abortRef.current = null;
           setBusy(false);

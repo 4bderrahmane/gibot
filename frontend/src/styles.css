@@ -902,6 +902,50 @@ button:disabled {
   font-size: 0.85rem;
   color: var(--muted);
   line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.source-excerpt-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.source-active .source-excerpt {
+  color: var(--text);
+}
+
+.source-ocr {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  color: var(--warn);
+}
+
+.source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+}
+
+/* unchecked draft while the model writes; replaced by the checked answer */
+.msg-body-draft {
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.collection-note {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.3rem var(--gutter);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* composer */

@@ -8,9 +8,9 @@ const STEPS: { name: string; text: string }[] = [
 ];
 
 const BRANCHES: { cls: string; when: string; name: string; text: string }[] = [
-  { cls: "ok", when: "relevant passages found", name: "generate", text: "answers from those passages, with [n] citations" },
-  { cls: "retry", when: "nothing relevant, retry left", name: "rewrite_query", text: "rephrases the search, then retrieves again" },
-  { cls: "stop", when: "still nothing relevant", name: "refuse", text: "says it can't find it, instead of guessing" },
+  { cls: "ok", when: "evidence available", name: "generate", text: "drafts the answer, then checks every [n] reference" },
+  { cls: "retry", when: "missing evidence, retry left", name: "rewrite_query", text: "searches again for what is missing" },
+  { cls: "stop", when: "still nothing found", name: "refuse", text: "explains why it can't answer, instead of guessing" },
 ];
 
 export function GraphDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

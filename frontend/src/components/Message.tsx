@@ -39,15 +39,21 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
         </div>
       )}
 
-      {message.content && (
-        <div
-          className={`msg-body${message.refused ? " msg-body-refused" : ""}${
-            message.pending ? " msg-body-streaming" : ""
-          }`}
-        >
-          <Markdown text={message.content} onCite={showCitation} />
-        </div>
-      )}
+      {message.content &&
+        (message.draft ? (
+          // Unchecked draft: plain text, no clickable references until the final answer arrives.
+          <div className="msg-body msg-body-draft msg-body-streaming" aria-live="off">
+            <p>{message.content}</p>
+          </div>
+        ) : (
+          <div
+            className={`msg-body${message.refused ? " msg-body-refused" : ""}${
+              message.pending ? " msg-body-streaming" : ""
+            }`}
+          >
+            <Markdown text={message.content} onCite={showCitation} />
+          </div>
+        ))}
 
       {message.error && (
         <p className="msg-error" role="alert">
