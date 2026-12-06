@@ -98,11 +98,39 @@ async function readResponse(res) {
     return body;
 }
 
+function setExamples(examples) {
+    document.querySelectorAll(".prompt-card").forEach((card, i) => {
+        const [topic, question] = examples[i];
+        card.querySelector(".prompt-tag").textContent = topic;
+        card.querySelector(".prompt-text").textContent = question;
+        card.dataset.prompt = question;
+    });
+}
+
 async function fetchHealth() {
     try {
         const res = await fetch("/api/v1/health");
         const data = await readResponse(res);
         els.chunkCountBadge.textContent = `${data.indexed_chunks} chunks`;
+        if (data.app_name === "ENSAB public archive") {
+            setExamples([
+                ["Computer engineering", "Which semester covers operating systems and Unix in computer engineering?"],
+                ["Student affairs", "What is the student affairs office email?"],
+                ["Academic calendar", "When are engineering cycle resits in the 2026-2027 academic calendar?"],
+                ["Research", "Which research laboratories are there?"],
+            ]);
+            document.querySelector(".demo-note").textContent =
+                "Public school archive · Answers in English. Check the academic year and original document, especially for schedules.";
+        } else if (data.app_name === "Fictional practice") {
+            setExamples([
+                ["Internships", "How long is the placement and when is the June defence report due?"],
+                ["Travel grants", "How did the travel grant change from 2025-26 to 2026-27?"],
+                ["Grading", "Can I pass with 18 in coursework and 5 on the exam?"],
+                ["Library", "What is the exact daily overdue fine?"],
+            ]);
+            document.querySelector(".demo-note").textContent =
+                "Fictional practice only · All policies, dates and contacts in this collection are invented.";
+        }
 
         if (data.llm_configured) {
             els.statusDot.className = "dot ok";
