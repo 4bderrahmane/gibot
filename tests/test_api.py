@@ -52,7 +52,6 @@ def test_chat_and_sse_streaming_endpoints(
         auto_ingest=False,
     )
     with TestClient(app) as client:
-        # Standard JSON chat
         resp = client.post("/api/v1/chat", json={"message": "What form do I need to retake a course?"})
         assert resp.status_code == 200
         data = resp.json()
@@ -61,7 +60,6 @@ def test_chat_and_sse_streaming_endpoints(
         assert len(data["citations"]) == 1
         assert data["refused"] is False
 
-        # SSE streaming chat
         with client.stream(
             "POST",
             "/api/v1/chat/stream",
@@ -88,7 +86,6 @@ def test_document_upload_list_delete_and_validation(
         auto_ingest=False,
     )
     with TestClient(app) as client:
-        # Upload valid markdown document
         upload = client.post(
             "/api/v1/documents/ingest",
             files={"file": ("shuttle.md", b"# Shuttle\n\n## Schedule\nRuns every 15 minutes.\n", "text/markdown")},
@@ -96,25 +93,21 @@ def test_document_upload_list_delete_and_validation(
         assert upload.status_code == 201
         assert upload.json()["chunks_indexed"] >= 1
 
-        # Reject unsupported extension
         bad = client.post(
             "/api/v1/documents/ingest",
             files={"file": ("script.py", b"print('hi')", "text/plain")},
         )
         assert bad.status_code == 400
 
-        # List shows uploaded doc
         listing = client.get("/api/v1/documents")
         assert listing.status_code == 200
         sources = [d["source"] for d in listing.json()["documents"]]
         assert "shuttle.md" in sources
 
-        # Delete removes it cleanly
         deleted = client.delete("/api/v1/documents/shuttle.md")
         assert deleted.status_code == 200
         assert deleted.json()["deleted"] is True
 
-        # Deleting again returns 404
         missing = client.delete("/api/v1/documents/shuttle.md")
         assert missing.status_code == 404
 

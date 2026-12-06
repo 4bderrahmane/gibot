@@ -20,12 +20,10 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    # App metadata
     app_name: str = "ENSA Berrechid UniRAG Assistant"
     app_version: str = "0.1.0"
     log_level: str = "INFO"
 
-    # LLM configuration
     llm_provider: Literal["google", "openai", "groq", "ollama"] = "google"
     llm_model: str = "gemini-3.5-flash-lite"
     llm_temperature: float = Field(default=0.1, ge=0.0, le=2.0)
@@ -36,18 +34,15 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     ollama_base_url: str = "http://localhost:11434"
 
-    # Embedding configuration
     embedding_provider: Literal["fastembed", "google", "openai"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     sparse_embedding_model: str = "Qdrant/bm25"
 
-    # Qdrant configuration
     qdrant_path: Path = Path("data/storage/qdrant")
     qdrant_url: str | None = None
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "university_docs"
 
-    # Storage & RAG tuning
     data_raw_dir: Path = Path("data/raw")
     checkpoint_db_path: Path = Path("data/storage/checkpoints.sqlite")
     chunk_size: int = Field(default=1400, ge=150, le=4000)

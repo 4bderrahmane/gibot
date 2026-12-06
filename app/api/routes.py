@@ -152,7 +152,6 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 metadata = event.get("metadata") or {}
                 node_name = metadata.get("langgraph_node")
 
-                # Emit live LangGraph node transition badges
                 if kind == "on_chain_start" and name in NODE_STATUS_LABELS:
                     seen_steps.append(name)
                     yield _sse_event(
@@ -169,7 +168,6 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                         if delta:
                             yield _sse_event("draft", {"content": delta})
 
-                # Capture graph output at completion (works for refuse & non-streaming fallbacks too)
                 elif kind == "on_chain_end" and name == "LangGraph":
                     output = event.get("data", {}).get("output")
                     if isinstance(output, dict):

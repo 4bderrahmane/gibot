@@ -408,7 +408,6 @@ async function sendQuestion(question) {
     }
 }
 
-// Event bindings
 els.chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = els.messageInput.value.trim();
@@ -515,7 +514,6 @@ els.copyMermaidBtn.addEventListener("click", async () => {
     setTimeout(() => (els.copyMermaidBtn.textContent = "Copy Mermaid"), 1800);
 });
 
-// Boot
 fetchHealth();
 fetchDocuments();
 

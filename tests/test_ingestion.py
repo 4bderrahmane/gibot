@@ -65,12 +65,10 @@ def test_qdrant_ingest_replace_list_and_delete(
     assert count_1 == 1
     assert memory_store.count_chunks() == 1
 
-    # Re-ingesting the same source replaces old chunks cleanly (no duplicates)
     count_2 = pipeline.ingest_file(doc_file)
     assert count_2 == 1
     assert memory_store.count_chunks() == 1
 
-    # Hybrid search finds exact fact
     hits = memory_store.hybrid_search("Turing Hall Room 104 printing quota", k=2)
     assert len(hits) == 1
     assert hits[0].metadata["source"] == "it_guide.txt"
