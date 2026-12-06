@@ -52,7 +52,9 @@ def test_chat_and_sse_streaming_endpoints(
         auto_ingest=False,
     )
     with TestClient(app) as client:
-        resp = client.post("/api/v1/chat", json={"message": "What form do I need to retake a course?"})
+        resp = client.post(
+            "/api/v1/chat", json={"message": "What form do I need to retake a course?"}
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert data["thread_id"]
@@ -63,7 +65,10 @@ def test_chat_and_sse_streaming_endpoints(
         with client.stream(
             "POST",
             "/api/v1/chat/stream",
-            json={"message": "What form do I need to retake a course?", "thread_id": data["thread_id"]},
+            json={
+                "message": "What form do I need to retake a course?",
+                "thread_id": data["thread_id"],
+            },
         ) as stream_resp:
             assert stream_resp.status_code == 200
             raw_sse = "".join(stream_resp.iter_text())
@@ -88,7 +93,13 @@ def test_document_upload_list_delete_and_validation(
     with TestClient(app) as client:
         upload = client.post(
             "/api/v1/documents/ingest",
-            files={"file": ("shuttle.md", b"# Shuttle\n\n## Schedule\nRuns every 15 minutes.\n", "text/markdown")},
+            files={
+                "file": (
+                    "shuttle.md",
+                    b"# Shuttle\n\n## Schedule\nRuns every 15 minutes.\n",
+                    "text/markdown",
+                )
+            },
         )
         assert upload.status_code == 201
         assert upload.json()["chunks_indexed"] >= 1
