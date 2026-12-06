@@ -2,7 +2,9 @@
 
 An English-language university chatbot for local study. Ask a question, follow the retrieval steps, and select a numbered citation to inspect the exact passage or open the current source document.
 
-**The bundled documents mix public information with fictional policies and dates.** This is a demonstration. Check official school notices before relying on an answer.
+Run **`make serve-school`** for the [ENSAB public archive](data/ensab/README.md) if the local snapshot is present. It has its own index and chat history. Use **`make serve-practice`** for entirely fictional English exercises.
+
+The original **`make serve`** demo below mixes public information with fictional policies and dates. Check official school notices before relying on an answer.
 
 ## Run locally
 

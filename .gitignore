@@ -27,3 +27,9 @@ eval/results/
 .DS_Store
 .vscode/
 .idea/
+
+# Local snapshots of third-party school publications and portable corpus bundles
+data/ensab/school/
+data/ensab/attachments/
+data/ensab/archive/
+data/ensab/*.zip
