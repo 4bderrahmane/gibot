@@ -1,0 +1,187 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Check uv.lock is up to date
+        run: uv lock --check
+
+      - name: Ruff lint
+        run: uv run --locked ruff check --output-format=github .
+
+      - name: Ruff format
+        run: uv run --locked ruff format --check --diff .
+
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # The test fixtures load the Qdrant/bm25 sparse model from Hugging Face.
+      - name: Point fastembed at a cacheable directory
+        run: echo "FASTEMBED_CACHE_PATH=$HOME/.cache/fastembed" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-test-${{ runner.os }}-${{ hashFiles('uv.lock', 'tests/conftest.py') }}
+          restore-keys: fastembed-test-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run tests
+        run: uv run --locked pytest -ra
+
+  retrieval-eval:
+    name: Retrieval eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Regression gate for hybrid retrieval over data/raw with eval/dataset.json (top-k 5).
+      # Baseline when this gate was added: evidence recall 1.0, MRR 0.949.
+      MIN_EVIDENCE_RECALL: "0.95"
+      MIN_MRR: "0.90"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Point fastembed at a cacheable directory
+        run: echo "FASTEMBED_CACHE_PATH=$HOME/.cache/fastembed" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-eval-${{ runner.os }}-${{ hashFiles('uv.lock', 'app/core/config.py') }}
+          restore-keys: fastembed-eval-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # Retrieval mode uses local fastembed models only; no LLM key is needed.
+      - name: Run retrieval evaluation
+        run: uv run --locked python eval/evaluate.py --mode retrieval
+
+      - name: Summarise and check thresholds
+        run: |
+          report=$(ls -t eval/results/eval_retrieval_*.json | head -n 1)
+          {
+            echo "### Retrieval eval (top-k $(jq .top_k "$report"), embedding $(jq -r .embedding "$report"))"
+            echo
+            echo "| Retriever | Evidence recall | All evidence | Passage precision | MRR |"
+            echo "|---|---:|---:|---:|---:|"
+            jq -r '.variants | to_entries[] | .value.summary as $s |
+              "| \(.key) | \($s.evidence_recall) | \($s.all_evidence) | \($s.passage_precision) | \($s.reciprocal_rank) |"' "$report"
+            echo
+            echo "Gate on hybrid: evidence recall >= $MIN_EVIDENCE_RECALL, MRR >= $MIN_MRR"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          recall=$(jq .variants.hybrid.summary.evidence_recall "$report")
+          mrr=$(jq .variants.hybrid.summary.reciprocal_rank "$report")
+          echo "hybrid evidence_recall=$recall reciprocal_rank=$mrr"
+          status=0
+          if ! jq -e --argjson min "$MIN_EVIDENCE_RECALL" '.variants.hybrid.summary.evidence_recall >= $min' "$report" > /dev/null; then
+            echo "::error title=Retrieval regression::Hybrid evidence recall $recall is below $MIN_EVIDENCE_RECALL"
+            status=1
+          fi
+          if ! jq -e --argjson min "$MIN_MRR" '.variants.hybrid.summary.reciprocal_rank >= $min' "$report" > /dev/null; then
+            echo "::error title=Retrieval regression::Hybrid MRR $mrr is below $MIN_MRR"
+            status=1
+          fi
+          exit $status
+
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: retrieval-eval
+          path: eval/results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      # FastAPI serves the committed build in app/static, so it must match the sources.
+      - name: Check committed bundle is up to date
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain -- app/static)" ]; then
+            git status --short -- app/static
+            echo "::error title=Stale frontend bundle::app/static does not match frontend/. Run 'npm run build' in frontend/ and commit app/static."
+            exit 1
+          fi
+
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [lint, test, retrieval-eval, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check all jobs passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more CI jobs did not succeed: ${{ join(needs.*.result, ', ') }}"
+          exit 1

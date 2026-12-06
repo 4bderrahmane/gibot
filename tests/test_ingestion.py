@@ -28,7 +28,10 @@ def test_load_sample_pdf_preserves_page_metadata() -> None:
 
 def test_load_markdown_splits_sections(tmp_path: Path) -> None:
     md = tmp_path / "faq.md"
-    md.write_text("# Campus FAQ\n\n## Parking\nPermits cost $180.\n\n## Library\nOpen 24/7.\n", encoding="utf-8")
+    md.write_text(
+        "# Campus FAQ\n\n## Parking\nPermits cost $180.\n\n## Library\nOpen 24/7.\n",
+        encoding="utf-8",
+    )
     docs = load_document(md)
     sections = {d.metadata.get("section") for d in docs}
     assert "Parking" in sections
@@ -59,7 +62,10 @@ def test_qdrant_ingest_replace_list_and_delete(
 ) -> None:
     pipeline = IngestionPipeline(memory_store, test_settings)
     doc_file = test_settings.data_raw_dir / "it_guide.txt"
-    doc_file.write_text("IT Helpdesk is in Turing Hall Room 104. Free printing quota is 300 pages.", encoding="utf-8")
+    doc_file.write_text(
+        "IT Helpdesk is in Turing Hall Room 104. Free printing quota is 300 pages.",
+        encoding="utf-8",
+    )
 
     count_1 = pipeline.ingest_file(doc_file)
     assert count_1 == 1

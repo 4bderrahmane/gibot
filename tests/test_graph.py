@@ -113,7 +113,9 @@ async def test_graph_multi_turn_contextualizes_followup(
     cfg = {"configurable": {"thread_id": "t-memory"}}
 
     # Turn 1: no prior history -> fast-path skips contextualize LLM call
-    r1 = await graph.ainvoke(new_turn("Tell me about the Dean's Excellence Scholarship."), config=cfg)
+    r1 = await graph.ainvoke(
+        new_turn("Tell me about the Dean's Excellence Scholarship."), config=cfg
+    )
     assert "contextualize" not in fake_llm._calls
     assert len(r1["messages"]) == 2
 
