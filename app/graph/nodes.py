@@ -77,6 +77,10 @@ def format_context(docs: list[Document]) -> str:
         page = meta.get("page")
         section = meta.get("section")
         header_parts = [f"[{idx}] Source: {source}"]
+        if meta.get("title"):
+            header_parts.append(str(meta["title"]))
+        if meta.get("ocr"):
+            header_parts.append("OCR transcription; verify numbers against the original")
         if page is not None:
             header_parts.append(f"Page: {page}")
         if section:
@@ -203,7 +207,7 @@ class RAGNodes:
             }
 
         formatted_passages = "\n\n".join(
-            f"[{idx}] ({doc.metadata.get('source', 'unknown')}, p.{doc.metadata.get('page', '?')}): "
+            f"[{idx}] ({doc.metadata.get('title') or doc.metadata.get('source', 'unknown')}, p.{doc.metadata.get('page', '?')}): "
             f"{doc.page_content}"
             for idx, doc in enumerate(retrieved)
         )

@@ -267,7 +267,9 @@ function renderCitations(shell, citations) {
         return `<details class="citation-card" data-index="${c.index}">
             <summary>[${c.index}] ${escapeHtml(c.source)}${page}${section}</summary>
             <p class="citation-excerpt">${escapeHtml(c.excerpt)}</p>
-            <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open current document ↗</a>
+            ${c.ocr ? "<p>OCR transcription. Check the original for numbers and layout.</p>" : ""}
+            <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Local copy ↗</a>
+            ${c.source_url ? ` · <a href="${escapeHtml(c.source_url)}" target="_blank" rel="noopener noreferrer">School website ↗</a>` : ""}
         </details>`;
     });
     shell.citationsMount.innerHTML = `<div class="citations-box">Cited passages<div class="citation-list">${cards.join("")}</div></div>`;
