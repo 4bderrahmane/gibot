@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from langchain_core.documents import Document
 from pypdf import PdfReader
@@ -124,6 +127,22 @@ def load_text(file_path: Path) -> list[Document]:
     ]
 
 
+def _school_source(path: Path) -> dict:
+    """Use the snapshot's provenance and OCR only while the file matches its digest."""
+    sidecar = path.parent / ".sources" / (path.name + ".json")
+    if not sidecar.is_file():
+        return {}
+    source = json.loads(sidecar.read_text(encoding="utf-8"))
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != source["sha256"]:
+            logger.warning("Ignoring outdated source metadata for %s", path.name)
+            return {}
+    url = urlsplit(source["url"])
+    if url.scheme != "https" or url.netloc not in {"www-ensab.uh1.ac.ma", "cfc-ensab.uh1.ac.ma"}:
+        raise ValueError("Unexpected school source URL")
+    return source
+
+
 def load_document(file_path: Path) -> list[Document]:
     """Dispatch document loading based on file extension."""
     suffix = file_path.suffix.lower()
@@ -131,8 +150,34 @@ def load_document(file_path: Path) -> list[Document]:
         raise ValueError(
             f"Unsupported file type '{suffix}'. Supported: {sorted(SUPPORTED_EXTENSIONS)}"
         )
-    if suffix == ".pdf":
-        return load_pdf(file_path)
-    if suffix in {".md", ".markdown"}:
-        return load_markdown(file_path)
-    return load_text(file_path)
+    source = _school_source(file_path)
+    if suffix == ".pdf" and source.get("pages"):
+        # Preserve the page numbering of the original, including blank pages.
+        pages = source["pages"]
+        docs = [
+            Document(
+                page_content=text,
+                metadata={
+                    "source": file_path.name,
+                    "file_type": "pdf",
+                    "page": number,
+                    "total_pages": len(pages),
+                },
+            )
+            for number, text in enumerate(pages, 1)
+            if text.strip()
+        ]
+    elif suffix == ".pdf":
+        docs = load_pdf(file_path)
+    elif suffix in {".md", ".markdown"}:
+        docs = load_markdown(file_path)
+    else:
+        docs = load_text(file_path)
+    if source:
+        for doc in docs:
+            doc.metadata.update(
+                source_url=source["url"],
+                title=source["title"],
+                ocr=doc.metadata["page"] in source.get("ocr", []),
+            )
+    return docs

@@ -13,6 +13,8 @@ class Citation(BaseModel):
     page: int | None = Field(default=None, description="1-based page number (if PDF)")
     section: str | None = Field(default=None, description="Section heading if available")
     excerpt: str = Field(..., description="Full cited passage")
+    source_url: str | None = None
+    ocr: bool = False
 
 
 class ChatRequest(BaseModel):

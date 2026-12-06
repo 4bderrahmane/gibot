@@ -61,6 +61,8 @@ def build_citations(docs: list[Document]) -> list[dict[str, Any]]:
                 "page": meta.get("page"),
                 "section": meta.get("section"),
                 "excerpt": doc.page_content,
+                "source_url": meta.get("source_url"),
+                "ocr": bool(meta.get("ocr")),
             }
         )
     return citations
